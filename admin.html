@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>NEUPay — MIS Admin Command Center</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .filter-tabs { display: flex; gap: 8px; }
+        .filter-tab { padding: 8px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+        .filter-tab.active { border-color: #10b981; background: rgba(16, 185, 129, 0.22); color: #34d399; }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div>
+            <a href="index.html" class="sidebar-brand">
+                <div style="width: 44px; height: 44px; background: #f8f8f6; border-radius: 12px; padding: 3px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <img src="assets/logo.jpg" alt="NEUPay" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+                <div>
+                    <div style="font-weight: 800; font-size: 17px;">NEUPay</div>
+                    <div style="font-size: 11px; color: #64748b;">MIS System Control</div>
+                </div>
+            </a>
+
+            <div class="nav-section-label">Campus Portals</div>
+            <a href="index.html" class="side-link">Student Dashboard</a>
+            <a href="cashier.html" class="side-link">Cashier Window</a>
+            <a href="admin.html" class="side-link active">MIS Admin Center</a>
+
+            <div class="nav-section-label">Merchant Terminals</div>
+            <a href="pos-canteen.html" class="side-link">Canteen POS Terminal</a>
+            <a href="pos-bookstore.html" class="side-link">Bookstore POS Terminal</a>
+        </div>
+
+        <div class="terminal-status">
+            <div><span class="pulse-dot"></span><strong>MIS-ADMIN-ROOT</strong></div>
+            <div style="color: #64748b; font-size: 11px; margin-top: 4px;">3/3 Campus Nodes Online</div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <div class="page-header">
+            <div>
+                <h1>MIS Admin Command Center</h1>
+                <p>Campus-wide stored-value liability, card security governance, and real-time audit logs</p>
+            </div>
+            <button class="btn btn-danger" onclick="resetSystemDemo()">Reset Demo Database</button>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Active Stored-Value Float</div>
+                <div class="kpi-value" style="color: #34d399;" id="adminFloat">₱1,450.00</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Unspent student credit held</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Merchant POS Volume</div>
+                <div class="kpi-value" id="adminVolume">₱265.00</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Canteen & Bookstore sales</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Cardholder Security Override</div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+                    <span id="adminCardBadge" class="badge badge-success">● CARD_88A12B Active</span>
+                    <label class="switch">
+                        <input type="checkbox" id="adminLockSwitch" onchange="toggleAdminLock()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div>
+                    <h3 style="font-size: 18px; font-weight: 800;">Global System Audit Trail</h3>
+                    <p style="font-size: 12.5px; color: var(--text-muted);">Real-time feed of every reload, meal tap, and retail purchase</p>
+                </div>
+                <div class="filter-tabs">
+                    <button class="filter-tab active" onclick="setFilter('all', this)">All Events</button>
+                    <button class="filter-tab" onclick="setFilter('reload', this)">Cashier Reloads</button>
+                    <button class="filter-tab" onclick="setFilter('spend', this)">POS Sales</button>
+                </div>
+            </div>
+
+            <table class="tx-table">
+                <thead>
+                    <tr>
+                        <th>Origin / Merchant</th>
+                        <th>Terminal Node</th>
+                        <th>Category</th>
+                        <th>Timestamp</th>
+                        <th style="text-align: right;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="adminAuditBody"></tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<script src="store.js"></script>
+<script>
+    let currentFilter = 'all';
+
+    function setFilter(filter, btn) {
+        currentFilter = filter;
+        document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderAdmin();
+    }
+
+    async function toggleAdminLock() {
+        const db = await getDB();
+        db.student.isLocked = document.getElementById('adminLockSwitch').checked;
+        saveDB(db);
+        renderAdmin();
+    }
+
+    function resetSystemDemo() {
+        localStorage.removeItem(STORAGE_KEY);
+        renderAdmin();
+    }
+
+    async function renderAdmin() {
+        const db = await getDB();
+        document.getElementById('adminFloat').innerText = formatPHP(db.student.balance);
+        document.getElementById('adminLockSwitch').checked = db.student.isLocked;
+
+        const sales = db.transactions.filter(t => t.amount < 0);
+        const totalVol = sales.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+        document.getElementById('adminVolume').innerText = formatPHP(totalVol);
+
+        const badge = document.getElementById('adminCardBadge');
+        if (db.student.isLocked) {
+            badge.className = 'badge badge-danger';
+            badge.innerText = '● CARD_88A12B FROZEN';
+        } else {
+            badge.className = 'badge badge-success';
+            badge.innerText = '● CARD_88A12B Active';
+        }
+
+        const filtered = db.transactions.filter(tx => {
+            if (currentFilter === 'reload') return tx.amount > 0;
+            if (currentFilter === 'spend') return tx.amount < 0;
+            return true;
+        });
+
+        document.getElementById('adminAuditBody').innerHTML = filtered.map(tx => `
+            <tr>
+                <td><strong>${tx.merchant}</strong></td>
+                <td class="mono" style="color: var(--text-muted);">${tx.terminal}</td>
+                <td><span class="badge ${tx.amount > 0 ? 'badge-success' : 'badge-neutral'}">${tx.type}</span></td>
+                <td style="color: var(--text-muted);">${tx.time}</td>
+                <td style="text-align: right; font-weight: 800; color: ${tx.amount > 0 ? '#34d399' : '#f8fafc'};">
+                    ${tx.amount > 0 ? '+' : '-'}${formatPHP(tx.amount)}
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    renderAdmin();
+    window.addEventListener('storage', renderAdmin);
+</script>
+</body>
+</html>

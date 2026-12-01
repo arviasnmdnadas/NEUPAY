@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>NEUPay — Cashier Over-the-Counter Desk</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .cashier-grid { display: grid; grid-template-columns: 380px 1fr; gap: 22px; }
+        .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+        .preset-btn { padding: 11px; border-radius: 10px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+        .preset-btn.selected { border-color: #10b981; background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div>
+            <a href="index.html" class="sidebar-brand">
+                <div style="width: 44px; height: 44px; background: #f8f8f6; border-radius: 12px; padding: 3px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <img src="assets/logo.jpg" alt="NEUPay" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+                <div>
+                    <div style="font-weight: 800; font-size: 17px;">NEUPay</div>
+                    <div style="font-size: 11px; color: #64748b;">Treasury & Reloads</div>
+                </div>
+            </a>
+
+            <div class="nav-section-label">Campus Portals</div>
+            <a href="index.html" class="side-link">Student Dashboard</a>
+            <a href="cashier.html" class="side-link active">Cashier Window</a>
+            <a href="admin.html" class="side-link">MIS Admin Center</a>
+
+            <div class="nav-section-label">Merchant Terminals</div>
+            <a href="pos-canteen.html" class="side-link">Canteen POS Terminal</a>
+            <a href="pos-bookstore.html" class="side-link">Bookstore POS Terminal</a>
+        </div>
+
+        <div class="terminal-status">
+            <div><span class="pulse-dot"></span><strong>CSH-WINDOW-02</strong></div>
+            <div style="color: #64748b; font-size: 11px; margin-top: 4px;">Teller Drawer Open</div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <div class="page-header">
+            <div>
+                <h1>Cashier Over-the-Counter Desk</h1>
+                <p>Accept physical cash and load stored-value credit onto student RFID cards</p>
+            </div>
+            <span class="badge badge-success">● Window 02 Active</span>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Verified Cardholder</div>
+                <div class="kpi-value" style="font-size: 22px;">John Doe</div>
+                <div class="mono" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">ID: 2026-10492 • CARD_88A12B</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Student Current Balance</div>
+                <div class="kpi-value" style="color: #34d399;" id="cashierStudentBal">₱1,450.00</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Live RFID chip value</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Window Cash Collected (Shift)</div>
+                <div class="kpi-value" id="windowCollected">₱1,000.00</div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Total cash reloads issued</div>
+            </div>
+        </div>
+
+        <div class="cashier-grid">
+            <div class="card">
+                <span class="badge badge-success" style="margin-bottom: 12px;">CASH DEPOSIT TERMINAL</span>
+                <h3 style="font-size: 18px; font-weight: 800;">Load RFID Wallet</h3>
+                <p style="font-size: 12.5px; color: var(--text-muted); margin: 4px 0 16px;">Tap student card on window reader and enter physical cash received.</p>
+
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 6px;">Scanned Card UID</label>
+                <input type="text" id="uidInput" value="CARD_88A12B" readonly class="mono">
+
+                <div class="preset-grid">
+                    <button type="button" class="preset-btn" onclick="selectPreset(100, this)">+₱100</button>
+                    <button type="button" class="preset-btn" onclick="selectPreset(200, this)">+₱200</button>
+                    <button type="button" class="preset-btn" onclick="selectPreset(500, this)">+₱500</button>
+                    <button type="button" class="preset-btn" onclick="selectPreset(1000, this)">+₱1,000</button>
+                    <button type="button" class="preset-btn" onclick="selectPreset(1500, this)">+₱1,500</button>
+                    <button type="button" class="preset-btn" onclick="selectPreset(2000, this)">+₱2,000</button>
+                </div>
+
+                <label style="font-size: 12px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 6px;">Cash Tendered (PHP)</label>
+                <input type="number" id="reloadAmount" placeholder="0.00" min="1" step="1">
+
+                <button class="btn btn-primary" style="width: 100%; margin-top: 16px;" onclick="processCashReload()">Confirm Cash Reload</button>
+                <div id="cashierMsg" style="margin-top: 12px; font-size: 13px; font-weight: 700;"></div>
+            </div>
+
+            <div class="card">
+                <h3 style="font-size: 17px; font-weight: 800;">Recent Window Reload Receipts</h3>
+                <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;">Cash top-ups processed at Cashier Windows</p>
+
+                <table class="tx-table">
+                    <thead>
+                        <tr>
+                            <th>Window / Station</th>
+                            <th>Card UID</th>
+                            <th>Timestamp</th>
+                            <th style="text-align: right;">Cash Loaded</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cashierLogBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="store.js"></script>
+<script>
+    function selectPreset(amt, btn) {
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        document.getElementById('reloadAmount').value = amt;
+    }
+
+    async function processCashReload() {
+        const amt = parseFloat(document.getElementById('reloadAmount').value);
+        const msg = document.getElementById('cashierMsg');
+        if (!amt || amt <= 0) {
+            msg.style.color = '#fb7185';
+            msg.innerText = 'Enter a valid PHP cash amount.';
+            return;
+        }
+        const db = await getDB();
+        db.student.balance += amt;
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        db.transactions.unshift({
+            merchant: 'Cashier Window 2 Top-up',
+            terminal: 'CSH-WINDOW-02',
+            type: 'Cash Reload',
+            time: `Just now (${now})`,
+            amount: amt
+        });
+        await saveDB(db);
+        document.getElementById('reloadAmount').value = '';
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+        msg.style.color = '#34d399';
+        msg.innerText = `✓ Loaded ${formatPHP(amt)} onto CARD_88A12B.`;
+        renderCashier();
+    }
+
+    async function renderCashier() {
+        const db = await getDB();
+        document.getElementById('cashierStudentBal').innerText = formatPHP(db.student.balance);
+        const reloads = db.transactions.filter(t => t.amount > 0);
+        const totalCollected = reloads.reduce((sum, t) => sum + t.amount, 0);
+        document.getElementById('windowCollected').innerText = formatPHP(totalCollected);
+
+        document.getElementById('cashierLogBody').innerHTML = reloads.map(tx => `
+            <tr>
+                <td><strong>${tx.merchant}</strong><div class="mono" style="font-size: 11px; color: var(--text-muted);">${tx.terminal}</div></td>
+                <td class="mono">${db.student.cardUid}</td>
+                <td style="color: var(--text-muted);">${tx.time}</td>
+                <td style="text-align: right; font-weight: 800; color: #34d399;">+${formatPHP(tx.amount)}</td>
+            </tr>
+        `).join('');
+    }
+
+    renderCashier();
+    window.addEventListener('storage', renderCashier);
+</script>
+</body>
+</html>

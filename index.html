@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>NEUPay — Student Digital Banking</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .bento-grid { display: grid; grid-template-columns: 375px 1fr; gap: 22px; }
+        .right-col { display: flex; flex-direction: column; gap: 20px; }
+        .sub-bento { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .progress-track { width: 100%; height: 9px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+        .progress-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+        .goal-pill { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); margin-top: 10px; }
+        .mini-stash-btn { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .mini-stash-btn:hover { background: #10b981; color: #fff; }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div>
+            <a href="index.html" class="sidebar-brand">
+                <div style="width: 44px; height: 44px; background: #f8f8f6; border-radius: 12px; padding: 3px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <img src="assets/logo.jpg" alt="NEUPay" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+                <div>
+                    <div style="font-weight: 800; font-size: 17px; letter-spacing: -0.4px;">NEUPay</div>
+                    <div style="font-size: 11px; color: #64748b;">Campus Digital Bank</div>
+                </div>
+            </a>
+
+            <div class="nav-section-label">Campus Portals</div>
+            <a href="index.html" class="side-link active">Student Dashboard</a>
+            <a href="cashier.html" class="side-link">Cashier Window</a>
+            <a href="admin.html" class="side-link">MIS Admin Center</a>
+
+            <div class="nav-section-label">Merchant Terminals</div>
+            <a href="pos-canteen.html" class="side-link">Canteen POS Terminal</a>
+            <a href="pos-bookstore.html" class="side-link">Bookstore POS Terminal</a>
+        </div>
+
+        <div class="terminal-status">
+            <div><span class="pulse-dot"></span><strong>NEU-Net Banking Core</strong></div>
+            <div style="color: #64748b; font-size: 11px; margin-top: 4px;">256-bit RFID Encrypted • 12ms</div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <div class="page-header">
+            <div>
+                <h1>Magandang araw, John Doe</h1>
+                <p>Account <span class="mono" style="color: #34d399;">#2026-10492</span> • BS Information Technology</p>
+            </div>
+            <span id="studentTopBadge" class="badge badge-success">● Card Active & Operational</span>
+        </div>
+
+        <div class="bank-hero">
+            <div style="z-index: 1;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.1px; color: #34d399;">Spendable Campus Balance</span>
+                    <button onclick="toggleBalanceMask()" id="eyeBtn" style="padding: 3px 9px; border-radius: 6px; font-size: 11px; cursor: pointer;">Hide</button>
+                </div>
+                <div style="font-size: 40px; font-weight: 800; letter-spacing: -1.2px; margin: 4px 0; color: #fff;" id="kpiBalance">₱1,450.00</div>
+                <div style="font-size: 12.5px; color: #94a3b8;">
+                    Campus Savings Vault: <strong style="color: #facc15;" id="vaultTotalDisplay">₱350.00</strong> • Zero-fee campus transfers
+                </div>
+            </div>
+
+            <div class="hero-actions">
+                <a href="cashier.html" class="neo-btn emerald">+ Cash-In at Cashier</a>
+                <a href="pos-canteen.html" class="neo-btn">Tap at Canteen</a>
+                <button class="neo-btn" onclick="flipCard()">↻ Flip Smart ID</button>
+                <button class="neo-btn" onclick="exportCSV()">↓ Statement</button>
+            </div>
+        </div>
+
+        <div class="bento-grid">
+            <div>
+                <div class="flip-container" id="idFlipCard" onclick="flipCard()" title="Click card to flip">
+                    <div class="flip-inner">
+                        <div class="card-face">
+                            <div class="id-header">
+                                <div class="id-lanyard-slot"></div>
+                                <div style="background: #f8f8f6; border: 2px solid #facc15; width: 44px; height: 44px; padding: 3px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                    <img src="assets/logo.jpg" alt="NEU Crest" style="width: 100%; height: 100%; object-fit: contain; border-radius: 50%;">
+                                </div>
+                                <div style="flex: 1;">
+                                    <div style="font-size: 12px; font-weight: 800; letter-spacing: 0.5px;">NEW ERA UNIVERSITY</div>
+                                    <div style="font-size: 10px; opacity: 0.85;">NEUPay Smart Student Debit</div>
+                                </div>
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2.2" stroke-linecap="round">
+                                    <path d="M6 15a4 4 0 0 0 0-6"/><path d="M10 17.5a7.5 7.5 0 0 0 0-11"/><path d="M14 20a11 11 0 0 0 0-16"/>
+                                </svg>
+                            </div>
+
+                            <div class="id-body">
+                                <div class="id-photo-box">
+                                    <svg width="64" height="74" viewBox="0 0 24 24" fill="#64748b">
+                                        <circle cx="12" cy="8" r="4.2"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+                                    </svg>
+                                </div>
+                                <div style="flex: 1;">
+                                    <div class="emv-chip"></div>
+                                    <div class="id-field-label">Cardholder</div>
+                                    <div style="font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 5px;">JOHN DOE</div>
+                                    <div class="id-field-label">Student ID</div>
+                                    <div class="mono" style="font-size: 12.5px; font-weight: 700; color: #34d399; margin-bottom: 5px;">2026-10492</div>
+                                    <div class="id-field-label">College</div>
+                                    <div style="font-size: 11px; font-weight: 600; color: #cbd5e1;">Informatics (BSIT)</div>
+                                </div>
+                            </div>
+
+                            <div class="id-footer-strip">
+                                <div>
+                                    <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.7px; color: #64748b;">NFC Chip UID</div>
+                                    <div class="mono" style="font-size: 12.5px; font-weight: 700; color: #34d399;">CARD_88A12B</div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.7px; color: #64748b;">Available</div>
+                                    <div style="font-size: 16px; font-weight: 800; color: #facc15;" id="cardBalance">₱1,450.00</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-face card-back">
+                            <div>
+                                <div style="height: 38px; background: #02040a; margin-top: 22px; border-top: 1px solid #1e293b; border-bottom: 1px solid #1e293b;"></div>
+                                <div style="padding: 16px 20px;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 8px 12px; border-radius: 8px;">
+                                        <span style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">Authorized Signature / PIN</span>
+                                        <span class="mono" style="font-weight: 800; color: #facc15; letter-spacing: 2px;">CVV 884</span>
+                                    </div>
+                                    <p style="font-size: 10.5px; color: #64748b; margin-top: 12px; line-height: 1.5;">
+                                        This smart ID card is property of New Era University. Tap at any NEUPay Canteen, Bookstore, or Cashier terminal.
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="id-footer-strip">
+                                <span class="mono" style="font-size: 11px; color: #94a3b8;">ISSUED: SY 2026-2027</span>
+                                <span style="font-size: 11px; color: #34d399; font-weight: 700;">Tap to flip front ↻</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="security-box" id="securityContainer">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                        <div>
+                            <strong style="font-size: 14px; color: #fff;">Instant Card Freeze</strong>
+                            <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;" id="lockSubtext">
+                                Block all canteen & bookstore RFID taps immediately.
+                            </p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="studentLockSwitch" onchange="toggleStudentLock()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-col">
+                <div class="sub-bento">
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #34d399;">Daily Allowance Cap</span>
+                            <span class="badge badge-neutral mono" id="limitLabel">₱500 / day</span>
+                        </div>
+                        <div style="font-size: 22px; font-weight: 800; margin-top: 8px;" id="spentTodayText">₱265.00 <span style="font-size: 12px; color: var(--text-muted); font-weight: 500;">used of daily budget</span></div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="allowanceBar" style="width: 53%; background: linear-gradient(90deg, #10b981, #06b6d4);"></div>
+                        </div>
+                        <div style="margin-top: 14px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">
+                                <span>Adjust Daily Limit</span><span>₱200 – ₱1,500</span>
+                            </div>
+                            <input type="range" min="200" max="1500" step="50" value="500" id="limitSlider" oninput="updateDailyLimit(this.value)" style="width: 100%; accent-color: #10b981; cursor: pointer;">
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #facc15;">Student Savings Vaults</span>
+                            <span style="font-size: 11px; color: var(--text-muted);">Auto-stash</span>
+                        </div>
+
+                        <div class="goal-pill">
+                            <div>
+                                <div style="font-size: 13px; font-weight: 700;">Thesis Printing Fund</div>
+                                <div class="mono" style="font-size: 11px; color: #34d399;" id="goal1Amt">₱200.00 / ₱500</div>
+                            </div>
+                            <button class="mini-stash-btn" onclick="stashMoney(1)">+ ₱50</button>
+                        </div>
+
+                        <div class="goal-pill">
+                            <div>
+                                <div style="font-size: 13px; font-weight: 700;">Finals Week Coffee</div>
+                                <div class="mono" style="font-size: 11px; color: #facc15;" id="goal2Amt">₱150.00 / ₱300</div>
+                            </div>
+                            <button class="mini-stash-btn" onclick="stashMoney(2)">+ ₱50</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <div>
+                            <h3 style="font-size: 16px; font-weight: 800;">Recent Account Activity</h3>
+                            <p style="font-size: 12px; color: var(--text-muted);">Click any transaction to view official digital receipt</p>
+                        </div>
+                        <span class="badge badge-neutral" id="kpiTxCount">3 Transactions</span>
+                    </div>
+
+                    <div id="studentTxList"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="modal-backdrop" id="receiptModal" onclick="closeReceipt(event)">
+    <div class="receipt-modal" onclick="event.stopPropagation()">
+        <div style="text-align: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 16px;">
+            <div style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #34d399; text-transform: uppercase;">NEUPay Official Receipt</div>
+            <div style="font-size: 30px; font-weight: 800; margin: 6px 0;" id="recAmount">-₱85.00</div>
+            <span class="badge badge-success" id="recStatus">● Settled via RFID</span>
+        </div>
+        <div style="padding: 16px 0; font-size: 13px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Merchant</span><strong id="recMerchant">Main Canteen</strong></div>
+            <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Terminal ID</span><span class="mono" id="recTerminal">POS-CANTEEN-01</span></div>
+            <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Timestamp</span><span id="recTime">Today, 12:15 PM</span></div>
+            <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Card UID</span><span class="mono" style="color: #34d399;">CARD_88A12B</span></div>
+        </div>
+        <button class="btn btn-primary" style="width: 100%;" onclick="document.getElementById('receiptModal').classList.remove('open')">Done</button>
+    </div>
+</div>
+
+<script src="store.js"></script>
+<script>
+    let hideBal = false;
+    let dailyLimit = 500;
+    let vault1 = 200, vault2 = 150;
+
+    function flipCard() { document.getElementById('idFlipCard').classList.toggle('flipped'); }
+
+    function toggleBalanceMask() {
+        hideBal = !hideBal;
+        document.getElementById('eyeBtn').innerText = hideBal ? 'Show' : 'Hide';
+        renderStudent();
+    }
+
+    function updateDailyLimit(val) {
+        dailyLimit = Number(val);
+        document.getElementById('limitLabel').innerText = `₱${dailyLimit} / day`;
+        renderStudent();
+    }
+
+    function stashMoney(goalNum) {
+        const db = getDB();
+        if (db.student.balance < 50) return alert('Insufficient spendable balance to stash ₱50.');
+        db.student.balance -= 50;
+        if (goalNum === 1) vault1 += 50;
+        else vault2 += 50;
+        db.transactions.unshift({
+            merchant: goalNum === 1 ? 'Vault: Thesis Printing' : 'Vault: Finals Coffee',
+            terminal: 'APP-SAVINGS-VAULT',
+            type: 'Auto-Stash',
+            time: 'Just now',
+            amount: -50
+        });
+        saveDB(db);
+        renderStudent();
+    }
+
+    function openReceipt(idx) {
+        const db = getDB();
+        const tx = db.transactions[idx];
+        if (!tx) return;
+        document.getElementById('recAmount').innerText = `${tx.amount > 0 ? '+' : '-'}${formatPHP(tx.amount)}`;
+        document.getElementById('recAmount').style.color = tx.amount > 0 ? '#34d399' : '#fff';
+        document.getElementById('recMerchant').innerText = tx.merchant;
+        document.getElementById('recTerminal').innerText = tx.terminal;
+        document.getElementById('recTime').innerText = tx.time;
+        document.getElementById('receiptModal').classList.add('open');
+    }
+
+    function closeReceipt(e) {
+        if (e.target.id === 'receiptModal') document.getElementById('receiptModal').classList.remove('open');
+    }
+
+    function renderStudent() {
+        const db = getDB();
+        const formatted = hideBal ? '₱••••••' : formatPHP(db.student.balance);
+        document.getElementById('kpiBalance').innerText = formatted;
+        document.getElementById('cardBalance').innerText = formatted;
+        document.getElementById('kpiTxCount').innerText = `${db.transactions.length} Transactions`;
+        document.getElementById('studentLockSwitch').checked = db.student.isLocked;
+
+        document.getElementById('goal1Amt').innerText = `₱${vault1}.00 / ₱500`;
+        document.getElementById('goal2Amt').innerText = `₱${vault2}.00 / ₱300`;
+        document.getElementById('vaultTotalDisplay').innerText = `₱${(vault1 + vault2).toFixed(2)}`;
+
+        const spent = db.transactions.filter(t => t.amount < 0).reduce((sum, t) => sum + Math.abs(t.amount), 0);
+        const pct = Math.min(100, Math.round((spent / dailyLimit) * 100));
+        document.getElementById('spentTodayText').innerHTML = `${formatPHP(spent)} <span style="font-size: 12px; color: var(--text-muted); font-weight: 500;">used (${pct}%)</span>`;
+        const bar = document.getElementById('allowanceBar');
+        bar.style.width = `${pct}%`;
+        bar.style.background = pct > 85 ? 'linear-gradient(90deg, #f59e0b, #f43f5e)' : 'linear-gradient(90deg, #10b981, #06b6d4)';
+
+        const badge = document.getElementById('studentTopBadge');
+        const box = document.getElementById('securityContainer');
+        const note = document.getElementById('lockSubtext');
+
+        if (db.student.isLocked) {
+            badge.className = 'badge badge-danger';
+            badge.innerText = '● ID LOCKED / FROZEN';
+            box.classList.add('locked-state');
+            note.innerText = 'Card is FROZEN. All POS tap attempts will be declined.';
+        } else {
+            badge.className = 'badge badge-success';
+            badge.innerText = '● Card Active & Operational';
+            box.classList.remove('locked-state');
+            note.innerText = 'Block all canteen & bookstore RFID taps immediately.';
+        }
+
+        document.getElementById('studentTxList').innerHTML = db.transactions.map((tx, idx) => {
+            const isReload = tx.amount > 0;
+            const isVault = tx.type === 'Auto-Stash';
+            const iconBg = isReload ? 'rgba(16, 185, 129, 0.16)' : isVault ? 'rgba(250, 204, 21, 0.16)' : 'rgba(6, 182, 212, 0.15)';
+            const iconColor = isReload ? '#34d399' : isVault ? '#facc15' : '#38bdf8';
+            const symbol = isReload ? '↓' : isVault ? '★' : '↗';
+            return `
+            <div class="tx-row" onclick="openReceipt(${idx})">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                    <div class="tx-icon" style="background: ${iconBg}; color: ${iconColor};">${symbol}</div>
+                    <div>
+                        <div style="font-weight: 700; font-size: 14px; color: #fff;">${tx.merchant}</div>
+                        <div class="mono" style="font-size: 11px; color: var(--text-muted);">${tx.terminal} • ${tx.time}</div>
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-weight: 800; font-size: 14.5px; color: ${isReload ? '#34d399' : '#f8fafc'};">
+                        ${isReload ? '+' : '-'}${formatPHP(tx.amount)}
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted);">${tx.type} ›</div>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function toggleStudentLock() {
+        const db = getDB();
+        db.student.isLocked = document.getElementById('studentLockSwitch').checked;
+        saveDB(db);
+        renderStudent();
+    }
+
+    function exportCSV() {
+        const db = getDB();
+        const rows = [['Merchant', 'Terminal', 'Type', 'Time', 'Amount'], ...db.transactions.map(t => [t.merchant, t.terminal, t.type, t.time, t.amount])];
+        const csv = rows.map(r => r.join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+        a.download = 'NEUPay_Statement_2026-10492.csv';
+        a.click();
+    }
+
+    renderStudent();
+    window.addEventListener('storage', renderStudent);
+</script>
+</body>
+</html>

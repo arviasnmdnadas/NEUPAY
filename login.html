@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEUPay — Campus Sign In</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Identity Services SDK -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.14), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(250, 204, 21, 0.08), transparent 45%),
+                #060b16;
+            overflow-x: hidden;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 440px;
+            background: rgba(13, 20, 36, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 26px;
+            padding: 38px 34px;
+            box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(16, 185, 129, 0.08);
+            backdrop-filter: blur(22px);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 26px;
+        }
+
+        .brand-logo-box {
+            width: 62px;
+            height: 62px;
+            background: #f8f8f6;
+            border-radius: 16px;
+            padding: 6px;
+            margin: 0 auto 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.25);
+        }
+
+        .sso-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #34d399;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            padding: 5px 12px;
+            border-radius: 99px;
+            margin-top: 10px;
+        }
+
+        .google-sso-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: #ffffff !important;
+            color: #0f172a !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 14px;
+            padding: 15px 18px;
+            font-size: 14.5px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .google-sso-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 30px rgba(16, 185, 129, 0.25);
+            background: #f8fafc !important;
+        }
+
+        .google-sso-btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
+            transform: none;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 22px 0;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .divider::before, .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .visitor-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: #f8fafc !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+            border-radius: 14px;
+            padding: 14px 18px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .visitor-btn:hover {
+            border-color: #facc15 !important;
+            background: rgba(250, 204, 21, 0.12) !important;
+            color: #facc15 !important;
+            transform: translateY(-1px);
+        }
+
+        .visitor-form {
+            display: none;
+            margin-top: 12px;
+            padding: 14px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(250, 204, 21, 0.28);
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .visitor-form.open {
+            display: flex;
+        }
+
+        .visitor-input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .visitor-form input {
+            flex: 1;
+            padding: 11px 13px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: rgba(6, 11, 22, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #facc15;
+        }
+
+        .visitor-form input::placeholder {
+            text-transform: none;
+            font-family: inherit;
+            font-weight: 500;
+            letter-spacing: 0;
+            color: #64748b;
+        }
+
+        .visitor-form input:focus {
+            outline: none;
+            border-color: #facc15;
+        }
+
+        .visitor-submit-btn {
+            padding: 0 16px;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 13px;
+            background: #facc15 !important;
+            color: #0f172a !important;
+            border: none !important;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .visitor-submit-btn:hover {
+            background: #fde047 !important;
+        }
+
+        .error-banner {
+            display: none;
+            background: rgba(244, 63, 94, 0.14);
+            border: 1px solid rgba(244, 63, 94, 0.45);
+            color: #fda4af;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 12.5px;
+            line-height: 1.45;
+            margin-top: 14px;
+            animation: shake 0.28s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="auth-card">
+    <div class="auth-header">
+        <div class="brand-logo-box">
+            <img src="assets/logo.jpg" alt="NEUPay" style="width: 100%; height: 100%; object-fit: contain; border-radius: 10px;">
+        </div>
+        <h1 style="font-size: 24px; font-weight: 800; letter-spacing: -0.5px; color: #fff;">Sign in to NEUPay</h1>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+            New Era University Campus Digital Bank
+        </p>
+        <div class="sso-badge">
+            <span>🛡️</span> @neu.edu.ph & Visitor Pass
+        </div>
+    </div>
+
+    <!-- Option 1: Real Google OAuth Sign-In (@neu.edu.ph only) -->
+    <button type="button" class="google-sso-btn" id="googleSignInBtn" onclick="triggerGoogleSignIn()">
+        <svg width="20" height="20" viewBox="0 0 48 48">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span id="googleBtnLabel">Sign in with Google (@neu.edu.ph)</span>
+    </button>
+
+    <div class="divider">or</div>
+
+    <!-- Option 2: Visitor Pass Code Sign-In -->
+    <button type="button" class="visitor-btn" onclick="toggleVisitorForm()">
+        <span>🪪</span> Sign in as Campus Visitor
+    </button>
+
+    <form class="visitor-form" id="visitorForm" onsubmit="submitVisitorCode(event)">
+        <div style="font-size: 11.5px; color: #cbd5e1;">
+            Enter the pass number printed on your physical NEU Visitor RFID badge:
+        </div>
+        <div class="visitor-input-row">
+            <input type="text" id="visitorPassCode" placeholder="e.g. visitor#006" required>
+            <button type="submit" class="visitor-submit-btn">Enter →</button>
+        </div>
+    </form>
+
+    <div class="error-banner" id="authError"></div>
+
+    <div style="margin-top: 22px; font-size: 11px; color: #64748b; text-align: center;">
+        Protected by New Era University MIS Identity Governance
+    </div>
+</div>
+
+<script src="store.js"></script>
+<script>
+    const GOOGLE_CLIENT_ID = '361240693274-pc7udr1j17l5ehuj555faqel2k01ni0o.apps.googleusercontent.com';
+    const ALLOWED_DOMAIN = '@neu.edu.ph';
+
+    async function recordLoginToAtlas(loginType, identifier) {
+        try {
+            await fetch('http://localhost:5000/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ loginType, identifier })
+            });
+        } catch (err) {
+            console.error('Failed to log sign-in to Atlas:', err);
+        }
+    }
+
+    function toggleVisitorForm() {
+        const form = document.getElementById('visitorForm');
+        form.classList.toggle('open');
+        if (form.classList.contains('open')) {
+            document.getElementById('visitorPassCode').focus();
+        }
+    }
+
+    function showAuthError(htmlMessage) {
+        const errBox = document.getElementById('authError');
+        if (typeof playTapSound === 'function') playTapSound(false);
+        errBox.style.display = 'none';
+        void errBox.offsetWidth;
+        errBox.style.display = 'block';
+        errBox.innerHTML = htmlMessage;
+    }
+
+    function triggerGoogleSignIn() {
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+            showAuthError(`
+                <strong>✕ Google SDK Still Loading</strong><br>
+                Make sure you have an active internet connection and try clicking the button again.
+            `);
+            return;
+        }
+
+        const btn = document.getElementById('googleSignInBtn');
+        const label = document.getElementById('googleBtnLabel');
+        btn.disabled = true;
+        label.innerText = 'Opening Google Sign-In...';
+
+        const tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: 'openid email profile',
+            hd: 'neu.edu.ph',
+            prompt: 'select_account',
+            callback: async (tokenResponse) => {
+                btn.disabled = false;
+                label.innerText = 'Sign in with Google (@neu.edu.ph)';
+
+                if (tokenResponse.error || !tokenResponse.access_token) {
+                    showAuthError(`<strong>✕ Google Sign-In Cancelled</strong><br>Please complete Google authentication to continue.`);
+                    return;
+                }
+
+                try {
+                    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                        headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+                    });
+                    const profile = await res.json();
+                    verifyInstitutionalEmail(profile.email, profile.name, profile.picture);
+                } catch (err) {
+                    showAuthError(`<strong>✕ Failed to Verify Profile</strong><br>Could not fetch your Google profile details.`);
+                }
+            },
+            error_callback: () => {
+                btn.disabled = false;
+                label.innerText = 'Sign in with Google (@neu.edu.ph)';
+            }
+        });
+
+        tokenClient.requestAccessToken();
+    }
+
+    async function verifyInstitutionalEmail(email, fullName, avatar = '') {
+        const normalizedEmail = (email || '').toLowerCase();
+
+        if (!normalizedEmail.endsWith(ALLOWED_DOMAIN)) {
+            showAuthError(`
+                <strong>✕ Institutional Email Required</strong><br>
+                <span class="mono">${email}</span> is not permitted. Please choose your official <strong>@neu.edu.ph</strong> Google account or enter your Visitor Pass code below.
+            `);
+            return;
+        }
+
+        document.getElementById('authError').style.display = 'none';
+        if (typeof playTapSound === 'function') playTapSound(true);
+
+        const db = await getDB();
+        if (!db.students) db.students = {};
+
+        let targetUid = 'CARD_88A12B';
+        if (normalizedEmail.includes('maria')) {
+            targetUid = 'CARD_44F90E';
+        } else if (normalizedEmail.includes('alex')) {
+            targetUid = 'CARD_71C39D';
+        }
+
+        if (fullName && db.students[targetUid]) {
+            db.students[targetUid].name = fullName;
+        }
+        db.activeCardUid = targetUid;
+        await saveDB(db);
+        await recordLoginToAtlas('NEU_GOOGLE', normalizedEmail);
+
+        localStorage.setItem('neupay_auth_user', JSON.stringify({
+            role: 'institutional',
+            email: normalizedEmail,
+            name: fullName,
+            avatar: avatar,
+            authenticatedAt: new Date().toISOString()
+        }));
+
+        window.location.href = 'index.html';
+    }
+
+        async function submitVisitorCode(e) {
+        e.preventDefault();
+        const rawInput = document.getElementById('visitorPassCode').value.trim().toUpperCase();
+
+        const match = rawInput.match(/^(?:VISITOR[#\- ]?)?(\d{1,4})$/);
+        if (!match) {
+            showAuthError(`
+                <strong>✕ Invalid Visitor Pass Code</strong><br>
+                Enter the badge number printed on your physical pass (for example: <span class="mono">visitor#006</span>).
+            `);
+            return;
+        }
+
+        const paddedNum = match[1].padStart(3, '0');
+        const passCode = `VISITOR#${paddedNum}`;
+
+        document.getElementById('authError').style.display = 'none';
+        if (typeof playTapSound === 'function') playTapSound(true);
+
+        try {
+            const db = await getDB();
+            if (!db.students) db.students = {};
+
+            if (!db.students[passCode]) {
+                db.students[passCode] = {
+                    name: `Campus Visitor #${paddedNum}`,
+                    studentId: passCode,
+                    cardUid: passCode,
+                    program: 'Temporary Campus RFID Pass',
+                    pin: '1234',
+                    balance: 500.00,
+                    dailyLimit: 500,
+                    vault1: 0,
+                    vault2: 0,
+                    isLocked: false
+                };
+            }
+            db.activeCardUid = passCode;
+            await saveDB(db);
+            await recordLoginToAtlas('VISITOR_PASS', passCode);
+
+            localStorage.setItem('neupay_auth_user', JSON.stringify({
+                role: 'visitor',
+                email: `${passCode.toLowerCase()}@neu.edu.ph`,
+                name: `Campus Visitor #${paddedNum}`,
+                passCode: passCode,
+                authenticatedAt: new Date().toISOString()
+            }));
+
+            window.location.href = 'index.html';
+        } catch (err) {
+            showAuthError(`
+                <strong>✕ Cannot Connect to NEUPay Backend</strong><br>
+                Make sure <code>node server.js</code> is running in your Backend terminal. (${err.message})
+            `);
+        }
+    }
+
+</script>
+</body>
+</html>

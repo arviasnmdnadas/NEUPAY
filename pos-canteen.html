@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>NEUPay — Main Canteen POS Terminal</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .pos-layout { display: grid; grid-template-columns: 1fr 380px; gap: 22px; }
+        .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .item-tile { background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border); border-radius: 16px; padding: 18px; cursor: pointer; transition: all 0.2s; }
+        .item-tile:hover { border-color: #10b981; transform: translateY(-2px); background: rgba(16, 185, 129, 0.08); }
+        .cart-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div>
+            <a href="index.html" class="sidebar-brand">
+                <div style="width: 44px; height: 44px; background: #f8f8f6; border-radius: 12px; padding: 3px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <img src="assets/logo.jpg" alt="NEUPay" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+                <div>
+                    <div style="font-weight: 800; font-size: 17px;">NEUPay</div>
+                    <div style="font-size: 11px; color: #64748b;">Merchant POS</div>
+                </div>
+            </a>
+
+            <div class="nav-section-label">Campus Portals</div>
+            <a href="index.html" class="side-link">Student Dashboard</a>
+            <a href="cashier.html" class="side-link">Cashier Window</a>
+            <a href="admin.html" class="side-link">MIS Admin Center</a>
+
+            <div class="nav-section-label">Merchant Terminals</div>
+            <a href="pos-canteen.html" class="side-link active">Canteen POS Terminal</a>
+            <a href="pos-bookstore.html" class="side-link">Bookstore POS Terminal</a>
+        </div>
+
+        <div class="terminal-status">
+            <div><span class="pulse-dot"></span><strong>POS-CANTEEN-01</strong></div>
+            <div style="color: #64748b; font-size: 11px; margin-top: 4px;">NFC Reader Ready</div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <div class="page-header">
+            <div>
+                <h1>Main Canteen — Stall 3 POS</h1>
+                <p>Tap items to build tray order and settle via student RFID card</p>
+            </div>
+            <span id="posCardStatus" class="badge badge-success">● Reader Ready (CARD_88A12B)</span>
+        </div>
+
+        <div class="pos-layout">
+            <div>
+                <div class="menu-grid" id="menuGrid"></div>
+            </div>
+
+            <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <h3 style="font-size: 17px; font-weight: 800;">Current Order Tray</h3>
+                        <button onclick="clearCart()" style="padding: 5px 10px; border-radius: 8px; font-size: 11.5px; cursor: pointer;">Clear</button>
+                    </div>
+                    <div id="cartList" style="min-height: 180px;"></div>
+                </div>
+
+                <div style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+                        <span>Student Balance (<span class="mono">CARD_88A12B</span>)</span>
+                        <strong style="color: #34d399;" id="posStudentBal">₱1,450.00</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <span style="font-weight: 700;">Total Due</span>
+                        <span style="font-size: 26px; font-weight: 800; color: #facc15;" id="cartTotal">₱0.00</span>
+                    </div>
+
+                    <button class="btn btn-primary" style="width: 100%;" onclick="chargeRFID()">Tap Student RFID to Pay</button>
+                    <div id="posFeedback" style="margin-top: 12px; font-size: 13px; font-weight: 700; text-align: center;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="store.js"></script>
+<script>
+    const menuItems = [
+        { name: 'Chicken Adobo Rice Bowl', price: 85, cat: 'Hot Meals' },
+        { name: 'Beef Tapa Silog', price: 95, cat: 'All-Day Breakfast' },
+        { name: 'Pork Sisig Rice Meal', price: 90, cat: 'Hot Meals' },
+        { name: 'Baked Macaroni Tray', price: 70, cat: 'Pasta & Snacks' },
+        { name: 'Iced Calamansi Juice', price: 30, cat: 'Beverages' },
+        { name: 'Bottled Mineral Water', price: 20, cat: 'Beverages' }
+    ];
+
+    let cart = [];
+
+    function addItem(item) {
+        cart.push(item);
+        renderCart();
+    }
+
+    function clearCart() {
+        cart = [];
+        document.getElementById('posFeedback').innerText = '';
+        renderCart();
+    }
+
+    function renderCart() {
+        const list = document.getElementById('cartList');
+        if (cart.length === 0) {
+            list.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 45px 0; font-size: 13px;">Select meal items from the left to begin order</div>`;
+        } else {
+            list.innerHTML = cart.map((item, idx) => `
+                <div class="cart-row">
+                    <span>${item.name}</span>
+                    <strong class="mono">${formatPHP(item.price)}</strong>
+                </div>
+            `).join('');
+        }
+        const total = cart.reduce((s, i) => s + i.price, 0);
+        document.getElementById('cartTotal').innerText = formatPHP(total);
+    }
+
+    async function chargeRFID() {
+        const total = cart.reduce((s, i) => s + i.price, 0);
+        const fb = document.getElementById('posFeedback');
+        if (total <= 0) {
+            fb.style.color = '#fb7185';
+            fb.innerText = 'Order tray is empty.';
+            return;
+        }
+        const db = await getDB();
+        if (db.student.isLocked) {
+            fb.style.color = '#fb7185';
+            fb.innerText = '✕ DECLINED: Student card is LOCKED / FROZEN.';
+            return;
+        }
+        if (db.student.balance < total) {
+            fb.style.color = '#fb7185';
+            fb.innerText = '✕ DECLINED: Insufficient RFID wallet balance.';
+            return;
+        }
+        db.student.balance -= total;
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        db.transactions.unshift({
+            merchant: `Main Canteen (${cart.length} items)`,
+            terminal: 'POS-CANTEEN-01',
+            type: 'Meal Purchase',
+            time: `Just now (${now})`,
+            amount: -total
+        });
+        await saveDB(db);
+        cart = [];
+        renderCart();
+        syncPOS();
+        fb.style.color = '#34d399';
+        fb.innerText = `✓ Approved! Deducted ${formatPHP(total)}.`;
+    }
+
+    async function syncPOS() {
+        const db = await getDB();
+        document.getElementById('posStudentBal').innerText = formatPHP(db.student.balance);
+        const badge = document.getElementById('posCardStatus');
+        if (db.student.isLocked) {
+            badge.className = 'badge badge-danger';
+            badge.innerText = '● CARD_88A12B LOCKED';
+        } else {
+            badge.className = 'badge badge-success';
+            badge.innerText = '● Reader Ready (CARD_88A12B)';
+        }
+    }
+
+    document.getElementById('menuGrid').innerHTML = menuItems.map((item, idx) => `
+        <div class="item-tile" onclick='addItem(menuItems[${idx}])'>
+            <div style="font-size: 11px; color: #34d399; font-weight: 700; text-transform: uppercase;">${item.cat}</div>
+            <div style="font-size: 15px; font-weight: 800; margin: 6px 0 12px; color: #fff;">${item.name}</div>
+            <div class="mono" style="font-size: 17px; font-weight: 800; color: #facc15;">${formatPHP(item.price)}</div>
+        </div>
+    `).join('');
+
+    renderCart();
+    syncPOS();
+    window.addEventListener('storage', syncPOS);
+</script>
+</body>
+</html>
